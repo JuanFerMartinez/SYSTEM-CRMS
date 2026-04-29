@@ -1,0 +1,30 @@
+{
+  "router": {
+    "id": "R5",
+    "controller_id": "controller-1",
+    "management_ip": "172.16.0.5",
+    "controller_host": "127.0.0.1",
+    "controller_tcp_port": 5500,
+    "udp_host": "127.0.0.1",
+    "udp_port": 6005,
+    "heartbeat_interval_seconds": 5,
+    "tls": {
+      "enabled": false,
+      "cafile": "certs/ca.crt"
+    },
+    "interfaces": [
+      {"name": "lo-r5", "ip_address": "10.255.0.5", "subnet": "10.255.0.5/32", "type": "loopback", "is_up": true},
+      {"name": "eth-r5-r1", "ip_address": "10.0.15.2", "subnet": "10.0.15.0/30", "type": "physical", "is_up": true},
+      {"name": "eth-r5-r2", "ip_address": "10.0.25.5", "subnet": "10.0.25.0/30", "type": "physical", "is_up": true},
+      {"name": "eth-r5-r3", "ip_address": "10.0.35.5", "subnet": "10.0.35.0/30", "type": "physical", "is_up": true},
+      {"name": "eth-r5-r4", "ip_address": "10.0.45.5", "subnet": "10.0.45.0/30", "type": "physical", "is_up": true}
+    ],
+    "neighbors": [
+      {"neighbor_id": "R1", "neighbor_ip": "10.0.15.1", "local_interface": "eth-r5-r1", "cost": 5, "udp_host": "127.0.0.1", "udp_port": 6001},
+      {"neighbor_id": "R2", "neighbor_ip": "10.0.25.2", "local_interface": "eth-r5-r2", "cost": 2, "udp_host": "127.0.0.1", "udp_port": 6002},
+      {"neighbor_id": "R3", "neighbor_ip": "10.0.35.3", "local_interface": "eth-r5-r3", "cost": 2, "udp_host": "127.0.0.1", "udp_port": 6003},
+      {"neighbor_id": "R4", "neighbor_ip": "10.0.45.4", "local_interface": "eth-r5-r4", "cost": 2, "udp_host": "127.0.0.1", "udp_port": 6004}
+    ]
+  }
+}
+

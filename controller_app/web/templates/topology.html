@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+
+{% block head_extra %}
+<script src="https://unpkg.com/vis-network/standalone/umd/vis-network.min.js"></script>
+{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <div class="col-12 col-xl-8">
+        <div class="panel-card h-100">
+            <div class="panel-header">
+                <h2>Topology Graph</h2>
+            </div>
+            <div id="topology-graph" class="topology-graph"></div>
+            <script id="topology-graph-data" type="application/json">{{ topology|tojson }}</script>
+        </div>
+    </div>
+    <div class="col-12 col-xl-4">
+        <div class="panel-card">
+            <div class="panel-header">
+                <h2>Update Link Cost</h2>
+            </div>
+            <form id="link-cost-form" class="stack-form">
+                <div>
+                    <label class="form-label">Source Router</label>
+                    <input class="form-control" name="source_router" placeholder="R1" required>
+                </div>
+                <div>
+                    <label class="form-label">Target Router</label>
+                    <input class="form-control" name="target_router" placeholder="R2" required>
+                </div>
+                <div>
+                    <label class="form-label">New Cost</label>
+                    <input class="form-control" name="new_cost" type="number" min="1" required>
+                </div>
+                <button class="btn btn-info" type="submit">Apply and Recalculate</button>
+                <div id="link-cost-feedback" class="small text-secondary"></div>
+            </form>
+        </div>
+    </div>
+    <div class="col-12">
+        <div class="panel-card">
+            <div class="panel-header">
+                <h2>Registered Links</h2>
+            </div>
+            {% if topology.links %}
+            <div class="table-responsive">
+                <table class="table crms-table mb-0">
+                    <thead>
+                        <tr>
+                            <th>Source Router</th>
+                            <th>Source Interface</th>
+                            <th>Target Router</th>
+                            <th>Target Interface</th>
+                            <th>Cost</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for link in topology.links %}
+                        <tr>
+                            <td>{{ link.source_router_name }}</td>
+                            <td>{{ link.source_interface_name }}</td>
+                            <td>{{ link.target_router_name }}</td>
+                            <td>{{ link.target_interface_name }}</td>
+                            <td>{{ link.cost }}</td>
+                            <td><span class="badge crms-badge {{ link.status }}">{{ link.status|upper }}</span></td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="empty-state">No links available.</div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+

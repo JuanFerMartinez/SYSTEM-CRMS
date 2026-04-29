@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="panel-card">
+    <div class="panel-header">
+        <h2>Computed Routes</h2>
+    </div>
+    {% if routes %}
+    <div class="table-responsive">
+        <table class="table crms-table">
+            <thead>
+                <tr>
+                    <th>Source Router</th>
+                    <th>Destination Router</th>
+                    <th>Path</th>
+                    <th>Cost</th>
+                    <th>Created</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for route in routes %}
+                <tr>
+                    <td>{{ route.source_router_name }}</td>
+                    <td>{{ route.destination_router_name }}</td>
+                    <td><code>{{ route.path }}</code></td>
+                    <td>{{ route.cost }}</td>
+                    <td>{{ route.created_at }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state">No routes computed yet.</div>
+    {% endif %}
+</div>
+{% endblock %}
+

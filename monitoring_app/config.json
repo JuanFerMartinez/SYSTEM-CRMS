@@ -1,0 +1,7 @@
+{
+  "monitoring": {
+    "controller_base_url": "http://127.0.0.1:8000",
+    "poll_interval_seconds": 5
+  }
+}
+

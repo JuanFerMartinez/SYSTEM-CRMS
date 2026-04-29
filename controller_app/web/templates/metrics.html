@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="panel-card">
+    <div class="panel-header">
+        <h2>Latest Metrics by Router</h2>
+    </div>
+    {% if metrics %}
+    <div class="table-responsive">
+        <table class="table crms-table">
+            <thead>
+                <tr>
+                    <th>Router</th>
+                    <th>CPU Usage</th>
+                    <th>Memory Usage</th>
+                    <th>Latency</th>
+                    <th>Packet Loss</th>
+                    <th>Timestamp</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for metric in metrics %}
+                <tr>
+                    <td>{{ metric.router_name }}</td>
+                    <td>{{ metric.cpu_usage }}%</td>
+                    <td>{{ metric.memory_usage }}%</td>
+                    <td>{{ metric.latency_ms }} ms</td>
+                    <td>{{ metric.packet_loss }}%</td>
+                    <td>{{ metric.timestamp }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state">No metrics received from routers yet.</div>
+    {% endif %}
+</div>
+{% endblock %}
+

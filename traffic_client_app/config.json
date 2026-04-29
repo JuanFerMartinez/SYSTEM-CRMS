@@ -1,0 +1,17 @@
+{
+  "traffic_client": {
+    "default_ingress_router": "R1",
+    "default_source": "192.168.100.10",
+    "default_destination": "10.255.0.5",
+    "default_payload": {
+      "message": "CRMS test packet"
+    }
+  },
+  "routers": [
+    {"id": "R1", "udp_host": "127.0.0.1", "udp_port": 6001},
+    {"id": "R2", "udp_host": "127.0.0.1", "udp_port": 6002},
+    {"id": "R3", "udp_host": "127.0.0.1", "udp_port": 6003},
+    {"id": "R4", "udp_host": "127.0.0.1", "udp_port": 6004},
+    {"id": "R5", "udp_host": "127.0.0.1", "udp_port": 6005}
+  ]
+}

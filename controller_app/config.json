@@ -1,0 +1,132 @@
+{
+  "controller": {
+    "id": "controller-1",
+    "tcp_host": "127.0.0.1",
+    "tcp_port": 5500,
+    "rest_host": "127.0.0.1",
+    "rest_port": 8000,
+    "database": {
+      "host": "127.0.0.1",
+      "port": 3306,
+      "user": "juanfer",
+      "password": "password",
+      "database": "crms_controller"
+    },
+    "heartbeat": {
+      "timeout_seconds": 20,
+      "check_interval_seconds": 5
+    },
+    "tls": {
+      "enabled": false,
+      "certfile": "certs/controller.crt",
+      "keyfile": "certs/controller.key",
+      "cafile": "certs/ca.crt",
+      "verify_client": false
+    },
+    "web": {
+      "host": "127.0.0.1",
+      "port": 8080,
+      "debug": true,
+      "auto_refresh_seconds": 5
+    }
+  },
+  "topology": {
+    "routers": [
+      {
+        "id": "R1",
+        "management_ip": "172.16.0.1",
+        "udp_host": "127.0.0.1",
+        "udp_port": 6001,
+        "interfaces": [
+          {"name": "lo-r1", "ip_address": "10.255.0.1", "subnet": "10.255.0.1/32", "type": "loopback", "is_up": true},
+          {"name": "eth-r1-r2", "ip_address": "10.0.12.1", "subnet": "10.0.12.0/30", "type": "physical", "is_up": true},
+          {"name": "eth-r1-r3", "ip_address": "10.0.13.1", "subnet": "10.0.13.0/30", "type": "physical", "is_up": true},
+          {"name": "eth-r1-r4", "ip_address": "10.0.14.1", "subnet": "10.0.14.0/30", "type": "physical", "is_up": true},
+          {"name": "eth-r1-r5", "ip_address": "10.0.15.1", "subnet": "10.0.15.0/30", "type": "physical", "is_up": true}
+        ],
+        "neighbors": [
+          {"neighbor_id": "R2", "neighbor_ip": "10.0.12.2", "local_interface": "eth-r1-r2", "cost": 2, "udp_host": "127.0.0.1", "udp_port": 6002},
+          {"neighbor_id": "R3", "neighbor_ip": "10.0.13.2", "local_interface": "eth-r1-r3", "cost": 4, "udp_host": "127.0.0.1", "udp_port": 6003},
+          {"neighbor_id": "R4", "neighbor_ip": "10.0.14.2", "local_interface": "eth-r1-r4", "cost": 6, "udp_host": "127.0.0.1", "udp_port": 6004},
+          {"neighbor_id": "R5", "neighbor_ip": "10.0.15.2", "local_interface": "eth-r1-r5", "cost": 5, "udp_host": "127.0.0.1", "udp_port": 6005}
+        ]
+      },
+      {
+        "id": "R2",
+        "management_ip": "172.16.0.2",
+        "udp_host": "127.0.0.1",
+        "udp_port": 6002,
+        "interfaces": [
+          {"name": "lo-r2", "ip_address": "10.255.0.2", "subnet": "10.255.0.2/32", "type": "loopback", "is_up": true},
+          {"name": "eth-r2-r1", "ip_address": "10.0.12.2", "subnet": "10.0.12.0/30", "type": "physical", "is_up": true},
+          {"name": "eth-r2-r3", "ip_address": "10.0.23.2", "subnet": "10.0.23.0/30", "type": "physical", "is_up": true},
+          {"name": "eth-r2-r4", "ip_address": "10.0.24.2", "subnet": "10.0.24.0/30", "type": "physical", "is_up": true},
+          {"name": "eth-r2-r5", "ip_address": "10.0.25.2", "subnet": "10.0.25.0/30", "type": "physical", "is_up": true}
+        ],
+        "neighbors": [
+          {"neighbor_id": "R1", "neighbor_ip": "10.0.12.1", "local_interface": "eth-r2-r1", "cost": 2, "udp_host": "127.0.0.1", "udp_port": 6001},
+          {"neighbor_id": "R3", "neighbor_ip": "10.0.23.3", "local_interface": "eth-r2-r3", "cost": 3, "udp_host": "127.0.0.1", "udp_port": 6003},
+          {"neighbor_id": "R4", "neighbor_ip": "10.0.24.4", "local_interface": "eth-r2-r4", "cost": 3, "udp_host": "127.0.0.1", "udp_port": 6004},
+          {"neighbor_id": "R5", "neighbor_ip": "10.0.25.5", "local_interface": "eth-r2-r5", "cost": 2, "udp_host": "127.0.0.1", "udp_port": 6005}
+        ]
+      },
+      {
+        "id": "R3",
+        "management_ip": "172.16.0.3",
+        "udp_host": "127.0.0.1",
+        "udp_port": 6003,
+        "interfaces": [
+          {"name": "lo-r3", "ip_address": "10.255.0.3", "subnet": "10.255.0.3/32", "type": "loopback", "is_up": true},
+          {"name": "eth-r3-r1", "ip_address": "10.0.13.2", "subnet": "10.0.13.0/30", "type": "physical", "is_up": true},
+          {"name": "eth-r3-r2", "ip_address": "10.0.23.3", "subnet": "10.0.23.0/30", "type": "physical", "is_up": true},
+          {"name": "eth-r3-r4", "ip_address": "10.0.34.3", "subnet": "10.0.34.0/30", "type": "physical", "is_up": true},
+          {"name": "eth-r3-r5", "ip_address": "10.0.35.3", "subnet": "10.0.35.0/30", "type": "physical", "is_up": true}
+        ],
+        "neighbors": [
+          {"neighbor_id": "R1", "neighbor_ip": "10.0.13.1", "local_interface": "eth-r3-r1", "cost": 4, "udp_host": "127.0.0.1", "udp_port": 6001},
+          {"neighbor_id": "R2", "neighbor_ip": "10.0.23.2", "local_interface": "eth-r3-r2", "cost": 3, "udp_host": "127.0.0.1", "udp_port": 6002},
+          {"neighbor_id": "R4", "neighbor_ip": "10.0.34.4", "local_interface": "eth-r3-r4", "cost": 1, "udp_host": "127.0.0.1", "udp_port": 6004},
+          {"neighbor_id": "R5", "neighbor_ip": "10.0.35.5", "local_interface": "eth-r3-r5", "cost": 2, "udp_host": "127.0.0.1", "udp_port": 6005}
+        ]
+      },
+      {
+        "id": "R4",
+        "management_ip": "172.16.0.4",
+        "udp_host": "127.0.0.1",
+        "udp_port": 6004,
+        "interfaces": [
+          {"name": "lo-r4", "ip_address": "10.255.0.4", "subnet": "10.255.0.4/32", "type": "loopback", "is_up": true},
+          {"name": "eth-r4-r1", "ip_address": "10.0.14.2", "subnet": "10.0.14.0/30", "type": "physical", "is_up": true},
+          {"name": "eth-r4-r2", "ip_address": "10.0.24.4", "subnet": "10.0.24.0/30", "type": "physical", "is_up": true},
+          {"name": "eth-r4-r3", "ip_address": "10.0.34.4", "subnet": "10.0.34.0/30", "type": "physical", "is_up": true},
+          {"name": "eth-r4-r5", "ip_address": "10.0.45.4", "subnet": "10.0.45.0/30", "type": "physical", "is_up": true}
+        ],
+        "neighbors": [
+          {"neighbor_id": "R1", "neighbor_ip": "10.0.14.1", "local_interface": "eth-r4-r1", "cost": 6, "udp_host": "127.0.0.1", "udp_port": 6001},
+          {"neighbor_id": "R2", "neighbor_ip": "10.0.24.2", "local_interface": "eth-r4-r2", "cost": 3, "udp_host": "127.0.0.1", "udp_port": 6002},
+          {"neighbor_id": "R3", "neighbor_ip": "10.0.34.3", "local_interface": "eth-r4-r3", "cost": 1, "udp_host": "127.0.0.1", "udp_port": 6003},
+          {"neighbor_id": "R5", "neighbor_ip": "10.0.45.5", "local_interface": "eth-r4-r5", "cost": 2, "udp_host": "127.0.0.1", "udp_port": 6005}
+        ]
+      },
+      {
+        "id": "R5",
+        "management_ip": "172.16.0.5",
+        "udp_host": "127.0.0.1",
+        "udp_port": 6005,
+        "interfaces": [
+          {"name": "lo-r5", "ip_address": "10.255.0.5", "subnet": "10.255.0.5/32", "type": "loopback", "is_up": true},
+          {"name": "eth-r5-r1", "ip_address": "10.0.15.2", "subnet": "10.0.15.0/30", "type": "physical", "is_up": true},
+          {"name": "eth-r5-r2", "ip_address": "10.0.25.5", "subnet": "10.0.25.0/30", "type": "physical", "is_up": true},
+          {"name": "eth-r5-r3", "ip_address": "10.0.35.5", "subnet": "10.0.35.0/30", "type": "physical", "is_up": true},
+          {"name": "eth-r5-r4", "ip_address": "10.0.45.5", "subnet": "10.0.45.0/30", "type": "physical", "is_up": true}
+        ],
+        "neighbors": [
+          {"neighbor_id": "R1", "neighbor_ip": "10.0.15.1", "local_interface": "eth-r5-r1", "cost": 5, "udp_host": "127.0.0.1", "udp_port": 6001},
+          {"neighbor_id": "R2", "neighbor_ip": "10.0.25.2", "local_interface": "eth-r5-r2", "cost": 2, "udp_host": "127.0.0.1", "udp_port": 6002},
+          {"neighbor_id": "R3", "neighbor_ip": "10.0.35.3", "local_interface": "eth-r5-r3", "cost": 2, "udp_host": "127.0.0.1", "udp_port": 6003},
+          {"neighbor_id": "R4", "neighbor_ip": "10.0.45.4", "local_interface": "eth-r5-r4", "cost": 2, "udp_host": "127.0.0.1", "udp_port": 6004}
+        ]
+      }
+    ]
+  }
+}

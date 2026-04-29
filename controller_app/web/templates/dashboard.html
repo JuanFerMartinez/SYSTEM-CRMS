@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+
+{% block content %}
+{% set summary_data = summary or {} %}
+<section class="row g-3 mb-4">
+    <div class="col-12 col-md-6 col-xl-4">
+        <div class="summary-card">
+            <span>Total Routers</span>
+            <strong>{{ summary_data.total_routers or 0 }}</strong>
+        </div>
+    </div>
+    <div class="col-12 col-md-6 col-xl-4">
+        <div class="summary-card success">
+            <span>Routers UP</span>
+            <strong>{{ summary_data.routers_up or 0 }}</strong>
+        </div>
+    </div>
+    <div class="col-12 col-md-6 col-xl-4">
+        <div class="summary-card danger">
+            <span>Routers DOWN</span>
+            <strong>{{ summary_data.routers_down or 0 }}</strong>
+        </div>
+    </div>
+    <div class="col-12 col-md-6 col-xl-4">
+        <div class="summary-card">
+            <span>Total Links</span>
+            <strong>{{ summary_data.total_links or 0 }}</strong>
+        </div>
+    </div>
+    <div class="col-12 col-md-6 col-xl-4">
+        <div class="summary-card">
+            <span>Total Routes</span>
+            <strong>{{ summary_data.total_routes or 0 }}</strong>
+        </div>
+    </div>
+    <div class="col-12 col-md-6 col-xl-4">
+        <div class="summary-card accent">
+            <span>Total Forwarding Rules</span>
+            <strong>{{ summary_data.total_forwarding_rules or 0 }}</strong>
+        </div>
+    </div>
+</section>
+
+<section class="row g-4">
+    <div class="col-12 col-xl-4">
+        <div class="panel-card">
+            <div class="panel-header">
+                <h2>System Status</h2>
+            </div>
+            <div class="status-badge-wrap">
+                <span class="badge crms-badge badge-system {{ summary_data.system_status or 'unknown' }}">
+                    {{ (summary_data.system_status or 'unknown')|upper }}
+                </span>
+            </div>
+            <p class="text-secondary mb-0">The dashboard refreshes automatically every {{ auto_refresh_seconds }} seconds.</p>
+        </div>
+    </div>
+    <div class="col-12 col-xl-8">
+        <div class="panel-card h-100">
+            <div class="panel-header">
+                <h2>Latest Metrics</h2>
+            </div>
+            {% if summary_data.latest_metrics %}
+            <div class="table-responsive">
+                <table class="table crms-table mb-0">
+                    <thead>
+                        <tr>
+                            <th>Router</th>
+                            <th>CPU</th>
+                            <th>Memory</th>
+                            <th>Latency</th>
+                            <th>Packet Loss</th>
+                            <th>Timestamp</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for metric in summary_data.latest_metrics %}
+                        <tr>
+                            <td>{{ metric.router_name }}</td>
+                            <td>{{ metric.cpu_usage }}%</td>
+                            <td>{{ metric.memory_usage }}%</td>
+                            <td>{{ metric.latency_ms }} ms</td>
+                            <td>{{ metric.packet_loss }}%</td>
+                            <td>{{ metric.timestamp }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="empty-state">No metrics available yet.</div>
+            {% endif %}
+        </div>
+    </div>
+    <div class="col-12">
+        <div class="panel-card">
+            <div class="panel-header">
+                <h2>Latest Events</h2>
+            </div>
+            {% if summary_data.latest_events %}
+            <div class="table-responsive">
+                <table class="table crms-table mb-0">
+                    <thead>
+                        <tr>
+                            <th>Severity</th>
+                            <th>Type</th>
+                            <th>Router</th>
+                            <th>Message</th>
+                            <th>Created</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for event in summary_data.latest_events %}
+                        <tr>
+                            <td><span class="badge crms-badge {{ event.severity }}">{{ event.severity|upper }}</span></td>
+                            <td>{{ event.type }}</td>
+                            <td>{{ event.router_name }}</td>
+                            <td>{{ event.message }}</td>
+                            <td>{{ event.created_at }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="empty-state">No events registered.</div>
+            {% endif %}
+        </div>
+    </div>
+</section>
+{% endblock %}
+

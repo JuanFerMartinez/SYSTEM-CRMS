@@ -1,0 +1,366 @@
+:root {
+    --bg: #0b1220;
+    --bg-soft: #121c31;
+    --panel: rgba(18, 28, 49, 0.88);
+    --panel-border: rgba(120, 160, 220, 0.16);
+    --text: #edf4ff;
+    --text-soft: #9fb3d9;
+    --accent: #36c1ff;
+    --accent-strong: #1d8fff;
+    --success: #29c26a;
+    --warning: #ffb648;
+    --danger: #ff5e73;
+    --shadow: 0 22px 48px rgba(3, 10, 24, 0.35);
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: "Space Grotesk", sans-serif;
+    color: var(--text);
+    background:
+        radial-gradient(circle at top right, rgba(54, 193, 255, 0.12), transparent 28%),
+        linear-gradient(180deg, #0a111d 0%, #111b2e 100%);
+}
+
+.crms-shell {
+    display: grid;
+    grid-template-columns: 280px minmax(0, 1fr);
+    min-height: 100vh;
+}
+
+.crms-sidebar {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 2rem 1.25rem;
+    background: rgba(6, 12, 24, 0.9);
+    border-right: 1px solid rgba(120, 160, 220, 0.12);
+    backdrop-filter: blur(16px);
+}
+
+.brand-mark {
+    font-size: 2rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+}
+
+.brand-copy {
+    margin-top: 0.75rem;
+    color: var(--text-soft);
+    line-height: 1.5;
+}
+
+.sidebar-nav {
+    display: grid;
+    gap: 0.55rem;
+    margin-top: 2rem;
+}
+
+.sidebar-nav a {
+    color: var(--text-soft);
+    text-decoration: none;
+    padding: 0.85rem 1rem;
+    border-radius: 14px;
+    transition: 0.2s ease;
+}
+
+.sidebar-nav a:hover,
+.sidebar-nav a.active {
+    color: var(--text);
+    background: linear-gradient(135deg, rgba(54, 193, 255, 0.18), rgba(29, 143, 255, 0.15));
+    box-shadow: inset 0 0 0 1px rgba(54, 193, 255, 0.18);
+}
+
+.sidebar-footer {
+    display: grid;
+    gap: 0.35rem;
+    padding: 1rem;
+    border-radius: 16px;
+    background: rgba(16, 25, 43, 0.82);
+}
+
+.crms-main {
+    padding: 1.75rem;
+}
+
+.topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+}
+
+.topbar-actions {
+    display: flex;
+    gap: 0.75rem;
+    align-items: center;
+}
+
+.eyebrow {
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--accent);
+    font-size: 0.74rem;
+}
+
+.page-title {
+    font-size: clamp(1.9rem, 2vw, 2.5rem);
+    font-weight: 700;
+}
+
+.summary-card,
+.panel-card {
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 24px;
+    box-shadow: var(--shadow);
+    backdrop-filter: blur(18px);
+}
+
+.summary-card {
+    min-height: 155px;
+    padding: 1.4rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+.summary-card span {
+    color: var(--text-soft);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-size: 0.75rem;
+}
+
+.summary-card strong {
+    font-size: 2.4rem;
+    line-height: 1;
+}
+
+.summary-card.success {
+    border-color: rgba(41, 194, 106, 0.22);
+}
+
+.summary-card.danger {
+    border-color: rgba(255, 94, 115, 0.22);
+}
+
+.summary-card.accent {
+    border-color: rgba(54, 193, 255, 0.22);
+}
+
+.panel-card {
+    padding: 1.35rem;
+    overflow: visible;
+}
+
+.panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1rem;
+}
+
+.panel-header h2 {
+    margin: 0;
+    font-size: 1.1rem;
+    font-weight: 600;
+}
+
+.crms-table {
+    --bs-table-bg: transparent;
+    --bs-table-color: var(--text);
+    --bs-table-border-color: rgba(122, 146, 191, 0.12);
+    --bs-table-hover-bg: rgba(54, 193, 255, 0.06);
+    margin-bottom: 0;
+}
+
+.crms-table thead th {
+    font-size: 0.76rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--text-soft);
+    border-bottom-width: 1px;
+}
+
+.crms-table tbody td,
+.crms-table tbody th {
+    vertical-align: middle;
+}
+
+.crms-badge {
+    border-radius: 999px;
+    padding: 0.45rem 0.7rem;
+    font-size: 0.7rem;
+    letter-spacing: 0.08em;
+}
+
+.crms-badge.up,
+.crms-badge.info {
+    background: rgba(41, 194, 106, 0.16);
+    color: #6fffb1;
+}
+
+.crms-badge.down,
+.crms-badge.error {
+    background: rgba(255, 94, 115, 0.16);
+    color: #ff93a2;
+}
+
+.crms-badge.warning {
+    background: rgba(255, 182, 72, 0.16);
+    color: #ffd08f;
+}
+
+.badge-system.healthy {
+    background: rgba(41, 194, 106, 0.16);
+    color: #6fffb1;
+}
+
+.badge-system.degraded {
+    background: rgba(255, 182, 72, 0.16);
+    color: #ffd08f;
+}
+
+.badge-system.critical {
+    background: rgba(255, 94, 115, 0.16);
+    color: #ff93a2;
+}
+
+.badge-system.unknown {
+    background: rgba(54, 193, 255, 0.16);
+    color: #8ddfff;
+}
+
+.status-badge-wrap {
+    margin-bottom: 1rem;
+}
+
+.empty-state {
+    padding: 2rem;
+    border: 1px dashed rgba(122, 146, 191, 0.18);
+    border-radius: 18px;
+    text-align: center;
+    color: var(--text-soft);
+}
+
+.topology-graph {
+    position: relative;
+    width: 100%;
+    height: 600px;
+    min-height: 600px;
+    border-radius: 18px;
+    background: linear-gradient(180deg, rgba(13, 20, 37, 0.95), rgba(19, 30, 53, 0.7));
+    border: 1px solid rgba(122, 146, 191, 0.12);
+    overflow: visible;
+    z-index: 1;
+}
+
+.topology-graph .vis-network {
+    position: relative;
+    width: 100% !important;
+    height: 100% !important;
+    overflow: visible !important;
+    background: transparent !important;
+    z-index: 1;
+}
+
+.topology-graph canvas,
+.topology-graph .vis-manipulation,
+.topology-graph .vis-navigation,
+.topology-graph .vis-edit-mode,
+.topology-graph .vis-close,
+.topology-graph .vis-tooltip {
+    position: relative;
+    z-index: 2;
+}
+
+.topology-graph::before,
+.topology-graph::after,
+.topology-graph .vis-network::before,
+.topology-graph .vis-network::after {
+    display: none !important;
+    content: none !important;
+}
+
+.stack-form {
+    display: grid;
+    gap: 1rem;
+}
+
+.form-label,
+.form-select,
+.form-control {
+    font-size: 0.95rem;
+}
+
+.form-control,
+.form-select {
+    background: rgba(11, 18, 32, 0.95);
+    border: 1px solid rgba(122, 146, 191, 0.18);
+    color: var(--text);
+}
+
+.form-control:focus,
+.form-select:focus {
+    background: rgba(11, 18, 32, 0.95);
+    color: var(--text);
+    border-color: rgba(54, 193, 255, 0.6);
+    box-shadow: 0 0 0 0.18rem rgba(54, 193, 255, 0.14);
+}
+
+.filter-select {
+    min-width: 145px;
+}
+
+.crms-alert {
+    border-radius: 18px;
+    border: 1px solid rgba(255, 94, 115, 0.2);
+    background: rgba(83, 18, 31, 0.56);
+    color: #ffc8cf;
+}
+
+code {
+    color: #8ddfff;
+    font-family: "IBM Plex Mono", monospace;
+}
+
+@media (max-width: 1100px) {
+    .crms-shell {
+        grid-template-columns: 1fr;
+    }
+
+    .crms-sidebar {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        gap: 1rem;
+    }
+
+    .sidebar-nav {
+        grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    }
+}
+
+@media (max-width: 768px) {
+    .crms-main {
+        padding: 1rem;
+    }
+
+    .topbar {
+        flex-direction: column;
+    }
+
+    .topbar-actions {
+        width: 100%;
+        justify-content: flex-start;
+        flex-wrap: wrap;
+    }
+}

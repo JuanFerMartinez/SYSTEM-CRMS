@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+
+{% block topbar_actions %}
+<select class="form-select form-select-sm filter-select" data-filter-table="forwarding-table" data-filter-key="active">
+    <option value="">All Rules</option>
+    <option value="1">Active</option>
+    <option value="0">Inactive</option>
+</select>
+{% endblock %}
+
+{% block content %}
+<div class="panel-card">
+    <div class="panel-header">
+        <h2>Forwarding Rules</h2>
+    </div>
+    {% if forwarding_rules %}
+    <div class="table-responsive">
+        <table class="table crms-table" id="forwarding-table">
+            <thead>
+                <tr>
+                    <th>Router</th>
+                    <th>Destination</th>
+                    <th>Next Hop</th>
+                    <th>Interface</th>
+                    <th>Metric</th>
+                    <th>Status</th>
+                    <th>Created</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for rule in forwarding_rules %}
+                <tr data-active="{{ rule.is_active }}">
+                    <td>{{ rule.router_name }}</td>
+                    <td>{{ rule.destination }}</td>
+                    <td>{{ rule.next_hop }}</td>
+                    <td>{{ rule.interface_name }}</td>
+                    <td>{{ rule.metric }}</td>
+                    <td>
+                        <span class="badge crms-badge {% if rule.is_active %}up{% else %}down{% endif %}">
+                            {% if rule.is_active %}ACTIVE{% else %}INACTIVE{% endif %}
+                        </span>
+                    </td>
+                    <td>{{ rule.created_at }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state">No forwarding rules available.</div>
+    {% endif %}
+</div>
+{% endblock %}
+
