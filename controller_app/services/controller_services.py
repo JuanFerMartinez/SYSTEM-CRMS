@@ -32,6 +32,8 @@ from shared.networking import send_tcp_message
 
 class SecurityService:
     def issue_session_token(self, router_id: str) -> str:
+        # The project uses a lightweight token to tag control sessions; it is
+        # not a full security subsystem but keeps message exchanges traceable.
         return f"session-{router_id}-{int(datetime.utcnow().timestamp())}"
 
 
@@ -41,6 +43,8 @@ class EventAndStateService:
         self.alert_dao = alert_dao
 
     def record_event(self, event_type: str, severity: str, message: str, router_id: int | None = None) -> int:
+        # Alerts are derived from warning/error events so the UI and monitoring
+        # tools do not need to duplicate that decision.
         event_id = self.event_dao.insert(event_type, severity, message, router_id)
         if severity in {"warning", "error"}:
             self.alert_dao.insert(event_id, message)
@@ -95,6 +99,15 @@ class TelemetryService:
         if router:
             self.controller_session_dao.close(router["id"])
 
+    def handle_router_disconnect(self, router_name: str) -> None:
+        router = self.router_dao.find_by_name(router_name)
+        if router is None:
+            return
+        self.controller_session_dao.close(router["id"])
+        if router["status"] == "down":
+            return
+        self._transition_router_down(router, "Router control session closed", "ROUTER_DOWN", "warning")
+
     def process_heartbeat(self, router_name: str) -> None:
         router = self.router_dao.find_by_name(router_name)
         if router:
@@ -105,6 +118,8 @@ class TelemetryService:
                 self._handle_router_recovery(router)
 
     def process_status_report(self, router_name: str, payload: dict[str, Any]) -> None:
+        # The router reports both metrics and its in-memory operational tables.
+        # The controller persists that state centrally in crms_controller.
         router = self.router_dao.find_by_name(router_name)
         if router is None:
             raise ValueError(f"Router '{router_name}' is not registered")
@@ -158,6 +173,8 @@ class TelemetryService:
         return self.router_status_dao.get_latest()
 
     def evaluate_router_liveness(self) -> list[dict[str, Any]]:
+        # Liveness is computed against the router's last_seen timestamp, which
+        # is refreshed by heartbeat, status reports and rule acknowledgements.
         now = datetime.utcnow()
         down_routers: list[dict[str, Any]] = []
         for router in self.router_dao.get_all():
@@ -170,23 +187,7 @@ class TelemetryService:
         return down_routers
 
     def _handle_router_timeout(self, router: dict[str, Any]) -> None:
-        self.router_dao.update_status(router["id"], "down")
-        self.controller_session_dao.close(router["id"])
-        self.topology_service.rebuild_operational_links()
-        self.event_state_service.record_event(
-            "ROUTER_DOWN",
-            "error",
-            f"Router {router['name']} heartbeat timeout",
-            router["id"],
-        )
-        link_summary = self.topology_service.get_router_link_status_summary(router["id"])
-        self.event_state_service.record_event(
-            "LINKS_DOWN_FOR_ROUTER",
-            "warning",
-            f"Marked {link_summary['down']} links down for router {router['name']}",
-            router["id"],
-        )
-        self.maintenance_service.recompute_and_distribute()
+        self._transition_router_down(router, "Router heartbeat timeout", "ROUTER_DOWN", "error")
 
     def _handle_router_recovery(self, router: dict[str, Any]) -> None:
         self.topology_service.rebuild_operational_links()
@@ -194,6 +195,33 @@ class TelemetryService:
             "ROUTER_UP",
             "info",
             f"Router {router['name']} is back online",
+            router["id"],
+        )
+        self.maintenance_service.recompute_and_distribute()
+
+    def _transition_router_down(
+        self,
+        router: dict[str, Any],
+        reason: str,
+        event_type: str,
+        severity: str,
+    ) -> None:
+        # A router going down has side effects beyond status: links, routes and
+        # forwarding rules must all be recalculated from the active subgraph.
+        self.router_dao.update_status(router["id"], "down")
+        self.controller_session_dao.close(router["id"])
+        self.topology_service.rebuild_operational_links()
+        self.event_state_service.record_event(
+            event_type,
+            severity,
+            f"{reason}: {router['name']}",
+            router["id"],
+        )
+        link_summary = self.topology_service.get_router_link_status_summary(router["id"])
+        self.event_state_service.record_event(
+            "LINKS_DOWN_FOR_ROUTER",
+            "warning",
+            f"Marked {link_summary['down']} links down for router {router['name']}",
             router["id"],
         )
         self.maintenance_service.recompute_and_distribute()
@@ -223,6 +251,8 @@ class TopologyService:
         return {router["id"] for router in self.get_active_routers()}
 
     def register_router_topology(self, router_payload: dict[str, Any]) -> dict[str, Any]:
+        # Routers only send local interfaces and neighbors. The controller turns
+        # those local views into a global link inventory.
         router = self.router_dao.find_by_name(router_payload["router_id"])
         if router is None:
             raise ValueError(f"Router '{router_payload['router_id']}' must be registered before TOPOLOGY_UPDATE")
@@ -277,6 +307,8 @@ class TopologyService:
         return {"router_db_id": router_id}
 
     def _rebuild_links_from_neighbors(self) -> None:
+        # Links are reconstructed from neighbor declarations instead of being
+        # mutated incrementally, which keeps the operational topology coherent.
         rebuilt_links: list[dict[str, Any]] = []
         routers_by_id = {router["id"]: router for router in self.router_dao.get_all()}
         routers_by_name = {router["name"]: router for router in routers_by_id.values()}
@@ -354,6 +386,8 @@ class TopologyService:
         }
 
     def build_graph(self) -> dict[int, list[tuple[int, int]]]:
+        # Dijkstra runs only on the operational graph: active routers plus
+        # active links between them.
         graph: dict[int, list[tuple[int, int]]] = defaultdict(list)
         active_router_ids = self.get_active_router_ids()
         for link in self.link_dao.get_all():
@@ -382,6 +416,8 @@ class RouteComputationService:
         self.event_state_service = event_state_service
 
     def compute_all_routes(self) -> list[dict[str, Any]]:
+        # The current implementation computes all-pairs shortest paths by
+        # running Dijkstra from each active router.
         graph = self.topology_service.build_graph()
         routers = self.topology_service.get_active_routers()
         computed_routes: list[dict[str, Any]] = []
@@ -463,6 +499,8 @@ class ForwardingRuleGenerationService:
         self.event_state_service = event_state_service
 
     def generate_forwarding_rules(self) -> list[dict[str, Any]]:
+        # Global routes are converted into per-router next-hop rules by walking
+        # each path hop by hop and mapping it to the source interface.
         loopbacks = self._get_router_loopbacks()
         active_router_ids = {router["id"] for router in self.router_dao.get_all() if router["status"] == "up"}
         links = self.link_dao.get_all()
@@ -573,6 +611,7 @@ class RouteDistributionService:
             self.connection_registry.pop(router_name, None)
 
     def distribute_rules_to_router(self, router_name: str) -> None:
+        # Rules are pushed only to routers with an active control-plane session.
         router = self.router_dao.find_by_name(router_name)
         if not router:
             raise ValueError(f"Router '{router_name}' not registered")
@@ -633,6 +672,8 @@ class MaintenanceService:
         self.route_distribution_service = route_distribution_service
 
     def recompute_and_distribute(self) -> None:
+        # A topology or liveness change always triggers the same pipeline:
+        # recompute routes, rebuild forwarding rules, redistribute them.
         self.route_computation_service.compute_all_routes()
         self.forwarding_rule_generation_service.generate_forwarding_rules()
         self.route_distribution_service.distribute_rules_to_all()
@@ -644,6 +685,8 @@ class LinkManagementService:
         self.maintenance_service = maintenance_service
 
     def update_link_cost(self, source_router: str, target_router: str, new_cost: int) -> dict[str, Any]:
+        # Link cost changes are centralized here so CLI and REST can reuse the
+        # same recomputation path.
         result = self.topology_service.update_link_cost(source_router, target_router, new_cost)
         self.maintenance_service.recompute_and_distribute()
         return result
@@ -702,6 +745,8 @@ class DashboardService:
         return self.router_dao.get_all()
 
     def get_topology(self) -> dict[str, Any]:
+        # The dashboard enriches raw links with human-readable router/interface
+        # names so templates and API consumers do not need extra joins.
         topology = self.topology_service.get_topology()
         router_names = {router["id"]: router["name"] for router in topology["routers"]}
         interface_names: dict[int, str] = {}

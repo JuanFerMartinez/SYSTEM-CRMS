@@ -10,6 +10,7 @@ class ControllerMonitoringService:
         self.controller_base_url = controller_base_url.rstrip("/")
 
     def get_routers(self) -> list[dict[str, Any]]:
+        # The monitoring app consumes the controller's public REST surface.
         return requests.get(f"{self.controller_base_url}/routers", timeout=5).json()
 
     def get_topology(self) -> dict[str, Any]:
@@ -26,4 +27,3 @@ class ControllerMonitoringService:
 
     def get_alerts(self) -> list[dict[str, Any]]:
         return requests.get(f"{self.controller_base_url}/alerts", timeout=5).json()
-

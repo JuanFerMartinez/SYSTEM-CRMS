@@ -46,6 +46,8 @@ class RouterDAO(BaseControllerDAO):
         udp_port: int,
         status: str,
     ) -> int:
+        # Router identity arrives repeatedly over REGISTER_ROUTER, so the DAO
+        # keeps registration idempotent and refreshes last_seen on updates.
         existing = self.find_by_name(name)
         now = datetime.utcnow()
         if existing:
@@ -149,6 +151,8 @@ class InterfaceDAO(BaseControllerDAO):
 
 class NeighborDAO(BaseControllerDAO):
     def replace_for_router(self, router_id: int, neighbors: list[dict[str, Any]]) -> None:
+        # A router sends its full neighbor inventory on each topology update,
+        # so replacement is simpler than partial patch logic here.
         self._execute("DELETE FROM neighbors WHERE router_id = %s", (router_id,))
         for neighbor in neighbors:
             self._execute(
@@ -198,6 +202,7 @@ class NeighborDAO(BaseControllerDAO):
 
 class LinkDAO(BaseControllerDAO):
     def replace_all(self, links: list[dict[str, Any]]) -> None:
+        # Links are derived data rebuilt from neighbors, not edited manually.
         self._execute("DELETE FROM links")
         for link in links:
             self._execute(
@@ -424,6 +429,8 @@ class ControllerSessionDAO(BaseControllerDAO):
         controller_port: int,
         session_token: str,
     ) -> None:
+        # There should be a single active controller session per router in the
+        # current architecture, so re-registration refreshes the same row.
         existing = self._fetch_one(
             "SELECT * FROM controller_sessions WHERE router_id = %s AND status = 'active'",
             (router_id,),
@@ -523,6 +530,8 @@ class LocalMetricsDAO(BaseControllerDAO):
 
 class PacketLogDAO(BaseControllerDAO):
     def replace_for_router(self, router_id: int, packet_log: list[dict[str, Any]]) -> None:
+        # The router reports its latest in-memory packet log snapshot rather
+        # than append-only deltas, so the controller replaces the stored view.
         self._execute("DELETE FROM packet_log WHERE router_id = %s", (router_id,))
         for entry in packet_log:
             self._execute(

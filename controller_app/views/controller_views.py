@@ -6,12 +6,16 @@ from typing import Any
 class WebDashboardView:
     @staticmethod
     def render(data: dict[str, Any]) -> dict[str, Any]:
+        # The APIController wraps dashboard sections in one object so the REST
+        # endpoint can return a single payload for composite views.
         return {"dashboard": data}
 
 
 class TopologyView:
     @staticmethod
     def render(topology: dict[str, Any]) -> dict[str, Any]:
+        # The topology view is intentionally transparent: enrichment happens in
+        # services, not in this presentation helper.
         return topology
 
 
@@ -36,6 +40,6 @@ class AlertsEventsView:
 class CLIView:
     @staticmethod
     def print_section(title: str, payload: Any) -> None:
+        # CLI output stays plain on purpose to keep demos and debugging simple.
         print(f"\n[{title}]")
         print(payload)
-

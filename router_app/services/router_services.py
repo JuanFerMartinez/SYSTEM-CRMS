@@ -12,6 +12,8 @@ from shared.networking import send_tcp_message, send_udp_message
 
 @dataclass
 class RouterMemoryState:
+    # This dataclass groups the router's runtime state so services can share it
+    # without introducing persistence or a DI framework.
     interfaces: list[dict[str, Any]] = field(default_factory=list)
     neighbors: list[dict[str, Any]] = field(default_factory=list)
     routing_table: list[dict[str, Any]] = field(default_factory=list)
@@ -24,11 +26,15 @@ class RouterMemoryState:
 
 
 def db_timestamp() -> str:
+    # Router reports use a DB-friendly string format because the controller
+    # persists the state it receives from routers.
     return datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")
 
 
 class SecurityService:
     def build_register_payload(self, router_config: dict[str, Any]) -> dict[str, Any]:
+        # Router registration sends only identity and UDP ingress data. Local
+        # interfaces and neighbors are sent later in TOPOLOGY_UPDATE.
         return {
             "router_id": router_config["id"],
             "ip_address": router_config["management_ip"],
@@ -50,6 +56,7 @@ class NeighborService:
         self.state = state
 
     def initialize_local_topology(self) -> None:
+        # Routers bootstrap their in-memory local view from config files.
         self.state.interfaces = [dict(interface) for interface in self.router_config["interfaces"]]
         self.state.neighbors = [dict(neighbor) for neighbor in self.router_config["neighbors"]]
 
@@ -87,6 +94,8 @@ class RouteInstallService:
         self.neighbor_service = neighbor_service
 
     def install_rules(self, rules: list[dict[str, Any]]) -> dict[str, Any]:
+        # The router validates each received rule against its local interfaces
+        # before exposing it in routing_table and forwarding_table.
         installed_count = 0
         rejected_count = 0
         new_received_rules: list[dict[str, Any]] = []
@@ -156,6 +165,8 @@ class ForwardingService:
         self.packet_io_service = packet_io_service
 
     def process_packet(self, message: dict[str, Any], sender_address: tuple[str, int] | None = None) -> None:
+        # Packets are either delivered locally to the loopback destination or
+        # forwarded hop by hop using the in-memory forwarding table.
         destination_ip = message["payload"]["destination_ip"]
         source_ip = message["payload"]["source_ip"]
         local_loopback = self.neighbor_service.get_local_loopback()
@@ -247,6 +258,8 @@ class PacketIOService:
         self.udp_socket = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
 
     def start_udp_server(self) -> None:
+        # The router accepts both DATA_PACKET from the traffic client and
+        # FORWARD_PACKET from peer routers through the same UDP socket.
         self.udp_socket.bind((self.router_config["udp_host"], self.router_config["udp_port"]))
         while True:
             try:
@@ -282,6 +295,8 @@ class HeartbeatService:
         self.state.controller_session["last_seen"] = utc_timestamp()
 
     def send_status_report(self, tcp_connection: Any) -> None:
+        # The status report is the router's full observable snapshot at that
+        # moment: metrics plus local tables and packet/status logs.
         metrics = self.local_monitoring_service.collect_metrics()
         report_payload = {
             **metrics,
@@ -302,6 +317,8 @@ class LocalMonitoringService:
         self.state = state
 
     def collect_metrics(self) -> dict[str, Any]:
+        # Metrics are simulated from local state size and random variation; they
+        # are suitable for demos, not for real performance measurement.
         routes_count = len(self.state.routing_table)
         forwarding_count = len(self.state.forwarding_table)
         packet_log_size = len(self.state.packet_log)

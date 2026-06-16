@@ -9,9 +9,43 @@
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="{{ url_for('static', filename='css/styles.css') }}" rel="stylesheet">
+    <style>
+        :root {
+            --bg: {{ theme_config.bg }};
+            --bg-soft: {{ theme_config.bg_soft }};
+            --panel: {{ theme_config.panel }};
+            --panel-border: {{ theme_config.panel_border }};
+            --text: {{ theme_config.text }};
+            --text-soft: {{ theme_config.text_soft }};
+            --accent: {{ theme_config.accent }};
+            --accent-strong: {{ theme_config.accent_strong }};
+            --success: {{ theme_config.success }};
+            --warning: {{ theme_config.warning }};
+            --danger: {{ theme_config.danger }};
+            --timeline-glow: {{ theme_config.timeline_glow }};
+            --packet-normal: {{ theme_config.packet_normal }};
+            --packet-delivered: {{ theme_config.packet_delivered }};
+            --packet-error: {{ theme_config.packet_error }};
+            --link-active: {{ theme_config.link_active }};
+            --link-down: {{ theme_config.link_down }};
+            --link-high-cost: {{ theme_config.link_high_cost }};
+        }
+    </style>
     {% block head_extra %}{% endblock %}
 </head>
-<body data-page="{{ active_page }}" data-auto-refresh="{{ auto_refresh_seconds }}">
+<body
+    data-page="{{ active_page }}"
+    data-auto-refresh="{{ auto_refresh_seconds }}"
+    data-packet-duration-multiplier="{{ animation_config.packet_duration_multiplier }}"
+    data-delivered-duration-multiplier="{{ animation_config.delivered_duration_multiplier }}"
+    data-flow-tick-multiplier="{{ animation_config.flow_tick_multiplier }}"
+    data-replay-frame-multiplier="{{ animation_config.replay_frame_multiplier }}"
+    data-min-packet-duration-ms="{{ animation_config.min_packet_duration_ms }}"
+    data-min-delivered-duration-ms="{{ animation_config.min_delivered_duration_ms }}"
+    data-min-flow-tick-ms="{{ animation_config.min_flow_tick_ms }}"
+    data-min-replay-frame-ms="{{ animation_config.min_replay_frame_ms }}"
+    data-min-throughput-window-ms="{{ animation_config.min_throughput_window_ms }}"
+>
     <div class="crms-shell">
         <aside class="crms-sidebar">
             <div>
@@ -56,4 +90,3 @@
     {% block scripts %}{% endblock %}
 </body>
 </html>
-

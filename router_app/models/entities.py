@@ -6,6 +6,8 @@ from datetime import datetime
 
 @dataclass
 class Interface:
+    # Router-side dataclasses document the intended local state shape; the
+    # current router runtime itself uses in-memory dictionaries.
     id: int | None
     name: str
     ip_address: str
@@ -62,6 +64,8 @@ class PacketLog:
 
 @dataclass
 class RoutingTableEntry:
+    # These fields mirror the controller-provided routes once they are accepted
+    # locally by the router.
     id: int | None
     destination: str
     prefix_length: int
@@ -96,8 +100,9 @@ class ReceivedRule:
 
 @dataclass
 class StatusLog:
+    # Status log entries are reported back to the controller for centralized
+    # persistence and later inspection in the dashboard.
     id: int | None
     status: str
     message: str
     timestamp: datetime | None = None
-

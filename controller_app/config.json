@@ -27,7 +27,38 @@
       "host": "127.0.0.1",
       "port": 8080,
       "debug": true,
-      "auto_refresh_seconds": 5
+      "auto_refresh_seconds": 5,
+      "theme": {
+        "bg": "#0b1220",
+        "bg_soft": "#121c31",
+        "panel": "rgba(18, 28, 49, 0.88)",
+        "panel_border": "rgba(120, 160, 220, 0.16)",
+        "text": "#edf4ff",
+        "text_soft": "#9fb3d9",
+        "accent": "#36c1ff",
+        "accent_strong": "#1d8fff",
+        "success": "#29c26a",
+        "warning": "#ffb648",
+        "danger": "#ff5e73",
+        "timeline_glow": "rgba(54, 193, 255, 0.25)",
+        "packet_normal": "#36c1ff",
+        "packet_delivered": "#29c26a",
+        "packet_error": "#ff5e73",
+        "link_active": "#29c26a",
+        "link_down": "#ff5e73",
+        "link_high_cost": "#ffb648"
+      },
+      "animation": {
+        "packet_duration_multiplier": 0.9,
+        "delivered_duration_multiplier": 0.18,
+        "flow_tick_multiplier": 0.45,
+        "replay_frame_multiplier": 0.6,
+        "min_packet_duration_ms": 1400,
+        "min_delivered_duration_ms": 280,
+        "min_flow_tick_ms": 900,
+        "min_replay_frame_ms": 1200,
+        "min_throughput_window_ms": 600
+      }
     }
   },
   "topology": {

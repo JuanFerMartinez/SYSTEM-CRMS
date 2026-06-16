@@ -8,6 +8,8 @@ from traffic_client_app.services.traffic_services import TrafficGenerationServic
 
 
 def main() -> None:
+    # The traffic client is a one-shot sender by default: it creates one packet
+    # and waits for PACKET_DELIVERED or a timeout.
     parser = argparse.ArgumentParser(description="CRMS Traffic Client App")
     parser.add_argument("--config", default="traffic_client_app/config.json")
     parser.add_argument("--ingress-router")

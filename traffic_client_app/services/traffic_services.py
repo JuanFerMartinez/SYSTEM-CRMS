@@ -18,6 +18,8 @@ class TrafficGenerationService:
         destination_ip: str,
         payload: dict[str, Any],
     ) -> dict[str, Any] | None:
+        # The client sends traffic to the ingress router over UDP and includes
+        # its temporary UDP endpoint so a delivered packet can be returned.
         ingress_router = self._find_router(ingress_router_id)
         udp_socket = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         udp_socket.bind(("", 0))

@@ -67,6 +67,8 @@ class ControllerApplication:
         self._build_layers()
 
     def _build_layers(self) -> None:
+        # The controller is composed manually so the boundary between DAO,
+        # services and controllers stays explicit for students reading the code.
         controller_id = self.controller_config["id"]
         router_dao = RouterDAO(self.connection_factory)
         interface_dao = InterfaceDAO(self.connection_factory)
@@ -183,6 +185,8 @@ class ControllerApplication:
         )
 
     def start_tcp_server(self) -> None:
+        # Control-plane TCP is the entry point used by routers to register,
+        # report topology and receive forwarding rules.
         ssl_context = create_server_ssl_context(self.controller_config.get("tls", {"enabled": False}))
         server_socket = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         server_socket.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
@@ -205,6 +209,8 @@ class ControllerApplication:
                         break
                     router_name = message["source"]
                     payload = message["payload"]
+                    # Message handling is intentionally kept in the controller
+                    # layer. Business decisions stay delegated to services.
                     if message["type"] == "REGISTER_ROUTER":
                         self.route_distribution_service.attach_connection(router_name, client_socket)
                         self.topology_controller.register_router_identity(payload)
@@ -251,7 +257,9 @@ class ControllerApplication:
                         pass
         finally:
             if router_name:
-                self.telemetry_service.close_session(router_name)
+                # A broken TCP session is treated as a control-plane disconnect
+                # so the operational topology can be updated immediately.
+                self.telemetry_service.handle_router_disconnect(router_name)
                 self.route_distribution_service.detach_connection(router_name)
             client_socket.close()
 
@@ -289,7 +297,16 @@ class ControllerApplication:
     def start_liveness_monitor(self) -> None:
         def monitor() -> None:
             while True:
-                self.telemetry_controller.check_liveness()
+                try:
+                    # Heartbeat timeout is the fallback when a router does not
+                    # close its control session cleanly.
+                    self.telemetry_controller.check_liveness()
+                except Exception as error:
+                    self.event_state_service.record_event(
+                        "ERROR",
+                        "error",
+                        f"Liveness monitor error: {error}",
+                    )
                 threading.Event().wait(self.controller_config["heartbeat"]["check_interval_seconds"])
 
         threading.Thread(target=monitor, daemon=True).start()

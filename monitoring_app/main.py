@@ -9,6 +9,8 @@ from shared.config_loader import get_monitoring_config, load_config
 
 
 def main() -> None:
+    # Monitoring is a read-only client over REST. It does not connect to MySQL
+    # or directly to routers in the current implementation.
     parser = argparse.ArgumentParser(description="CRMS Monitoring App")
     parser.add_argument("--config", default="monitoring_app/config.json")
     parser.add_argument("--once", action="store_true")

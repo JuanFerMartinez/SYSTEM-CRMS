@@ -6,6 +6,8 @@ from datetime import datetime
 
 @dataclass
 class Router:
+    # These dataclasses describe the domain entities used by the controller,
+    # even though the current runtime mostly passes dictionaries between layers.
     id: int | None
     name: str
     ip_address: str
@@ -27,6 +29,8 @@ class RouterInterface:
 
 @dataclass
 class Link:
+    # A link is directional in the stored model: source and target are kept as
+    # explicit fields because forwarding rules are generated hop by hop.
     id: int | None
     source_router_id: int
     source_interface_id: int | None
@@ -39,6 +43,7 @@ class Link:
 
 @dataclass
 class Route:
+    # The current code stores a path as comma-separated router ids in MySQL.
     id: int | None
     source_router_id: int
     destination_router_id: int
@@ -101,8 +106,9 @@ class Policy:
 
 @dataclass
 class TopologySnapshot:
+    # Snapshots are used to keep a historical trace of major topology changes
+    # and to feed replay-like behavior in the dashboard.
     id: int | None
     name: str
     description: str
     created_at: datetime | None = None
-

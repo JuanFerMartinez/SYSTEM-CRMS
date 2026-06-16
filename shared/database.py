@@ -12,6 +12,9 @@ class MySQLConnectionFactory:
 
     @contextmanager
     def get_connection(self) -> Iterator[mysql.connector.MySQLConnection]:
+        # The project opens short-lived connections per DAO operation instead of
+        # keeping a manual pool. That keeps the persistence layer explicit and
+        # easy to follow for academic delivery.
         connection = mysql.connector.connect(
             host=self.database_config["host"],
             port=self.database_config["port"],
@@ -24,4 +27,3 @@ class MySQLConnectionFactory:
             connection.commit()
         finally:
             connection.close()
-

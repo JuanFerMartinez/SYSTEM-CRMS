@@ -8,6 +8,8 @@ from shared.json_protocol import decode_message, encode_message
 
 
 def create_server_ssl_context(tls_config: dict[str, Any]) -> ssl.SSLContext | None:
+    # TLS is optional in the current project; when disabled, the caller simply
+    # continues with raw sockets to keep the academic setup lightweight.
     if not tls_config.get("enabled", False):
         return None
     context = ssl.create_default_context(ssl.Purpose.CLIENT_AUTH)
@@ -33,10 +35,13 @@ def create_client_ssl_context(tls_config: dict[str, Any]) -> ssl.SSLContext | No
 
 
 def send_tcp_message(connection: socket.socket, message: dict[str, Any]) -> None:
+    # TCP messages use a newline-delimited JSON stream.
     connection.sendall(encode_message(message))
 
 
 def receive_tcp_message(connection_file: Any) -> dict[str, Any] | None:
+    # makefile(...).readline() lets the controller and routers consume one
+    # JSON envelope at a time over a long-lived socket session.
     raw_line = connection_file.readline()
     if not raw_line:
         return None

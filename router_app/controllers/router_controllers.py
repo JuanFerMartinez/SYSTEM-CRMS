@@ -28,6 +28,8 @@ class RouteReceiverController:
         self.controller_id = controller_id
 
     def receive_rules(self, rules: list[dict[str, Any]]) -> dict[str, Any]:
+        # The ACK echoes the router's installed state so the controller can
+        # persist what this router accepted in memory.
         install_result = self.route_install_service.install_rules(rules)
         state = self.local_monitoring_service.get_local_state()
         return build_message(
@@ -98,6 +100,8 @@ class ConfigController:
         return build_message("REGISTER_ROUTER", self.router_config["id"], self.controller_id, payload)
 
     def build_topology_update_message(self) -> dict[str, Any]:
+        # Topology update is the router's local view only; the global graph is
+        # reconstructed by the controller from all routers' updates.
         payload = self.security_service.build_topology_payload(self.router_config)
         return build_message("TOPOLOGY_UPDATE", self.router_config["id"], self.controller_id, payload)
 

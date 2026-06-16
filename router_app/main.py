@@ -42,6 +42,8 @@ class RouterApplication:
         self._build_layers()
 
     def _build_layers(self) -> None:
+        # Router state is intentionally memory-only in the current design.
+        # The controller is the only persistent store in the system.
         self.state = RouterMemoryState()
         self.state.routing_table = self.routing_table
         self.state.forwarding_table = self.forwarding_table
@@ -101,6 +103,8 @@ class RouterApplication:
                 message = receive_tcp_message(connection_file)
                 if message is None:
                     break
+                # The router reacts to controller instructions but does not run
+                # any route computation locally.
                 if message["type"] == "REGISTER_ACK":
                     self.state.controller_session = {
                         "session_token": message["payload"]["session_token"],
@@ -122,6 +126,8 @@ class RouterApplication:
                 self.local_monitoring_service.log_status("down", f"TCP control error: {error}")
 
     def start_control_plane(self) -> None:
+        # Startup order for a router: load local topology, connect by TCP,
+        # register, send topology, then start heartbeat/status reporting.
         self.neighbor_controller.initialize_neighbors()
         tcp_connection = self._connect_controller()
         self.local_monitoring_service.log_status("up", "Control-plane TCP session established")
@@ -138,6 +144,8 @@ class RouterApplication:
             sleep(heartbeat_interval)
 
     def start_data_plane(self) -> None:
+        # UDP forwarding is kept separate from the control-plane loop so packet
+        # handling continues independently of rule distribution.
         self.packet_io_service.start_udp_server()
 
     def run(self, with_cli: bool = True) -> None:

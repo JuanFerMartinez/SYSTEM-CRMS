@@ -1,31 +1,173 @@
-# CRMS (Centralized Routing Management System)
+# CRMS
 
-CRMS implementa un sistema SDN centralizado con:
+Centralized Routing Management System for an academic SDN-style network.
 
-- `Controller App` como `Control Plane`
-- `Router App` como `Data Plane`
-- `Monitoring App` como `Management Plane`
-- `Traffic Client App` para simulacion de trafico UDP
+## General Objective
 
-La arquitectura mantiene `MVC + DAO + SERVICES`, con esta regla clave:
+CRMS simulates a centralized routing environment where one Controller computes routes for multiple Routers, distributes forwarding rules, receives telemetry, and exposes the network state through a REST API and a web dashboard.
 
-- `controller_app` usa `DAO` y MySQL
-- `router_app` no usa base de datos y opera solo en memoria
-- `monitoring_app` consume REST del Controller
-- `traffic_client_app` envia trafico UDP y no persiste nada
+## Problem It Solves
 
-## Estructura
+The project demonstrates how a centralized control plane can:
 
-- [controller_app](/e:/Infoteleco/CRMS/CRMS/controller_app): TCP server, REST API, Dijkstra, reglas y persistencia centralizada.
-- [router_app](/e:/Infoteleco/CRMS/CRMS/router_app): cliente TCP, servidor UDP, forwarding real y estado local en memoria.
-- [monitoring_app](/e:/Infoteleco/CRMS/CRMS/monitoring_app): consultas REST al Controller.
-- [traffic_client_app](/e:/Infoteleco/CRMS/CRMS/traffic_client_app): generacion de `DATA_PACKET`.
-- [shared](/e:/Infoteleco/CRMS/CRMS/shared): protocolo JSON, config loader, utilidades de red y MySQL compartidas.
-- [sql](/e:/Infoteleco/CRMS/CRMS/sql): script SQL del `controller_db`.
+- collect topology information from routers,
+- calculate shortest paths with Dijkstra,
+- generate forwarding rules centrally,
+- distribute those rules to routers,
+- keep a global operational view of links, routes, metrics, events, and alerts.
 
-## Configuracion
+It is designed as an academic prototype for understanding SDN control/data plane separation, not as a production router stack.
 
-Cada app tiene su propio archivo:
+## General Architecture
+
+The repository is organized into four executable applications and one shared support package:
+
+- `controller_app`: control plane, persistence, REST API, and web dashboard.
+- `router_app`: data plane router instances with in-memory tables only.
+- `monitoring_app`: console monitoring client that consumes controller REST endpoints.
+- `traffic_client_app`: UDP traffic generator used to test forwarding.
+- `shared`: configuration loading, JSON protocol, networking helpers, and MySQL connection utilities.
+
+The code follows the repository's current layering style:
+
+- `Controllers`: orchestrate sockets, API entry points, and CLI flows.
+- `Services`: business logic such as topology management, Dijkstra, forwarding, telemetry processing, and rule distribution.
+- `DAO`: MySQL access, used only by `controller_app`.
+- `Views`: CLI rendering and HTML templates for the dashboard.
+
+## Architecture Diagrams
+
+The repository includes presentation-ready diagrams in [Arquitecturas](Arquitecturas/).
+
+### General System
+
+![CRMS General System Architecture](Arquitecturas/general_system.png)
+
+### Controller App
+
+![CRMS Controller App Architecture](Arquitecturas/controller_app.png)
+
+### Router App
+
+![CRMS Router App Architecture](Arquitecturas/router_app.png)
+
+### Monitoring App
+
+![CRMS Monitoring App Architecture](Arquitecturas/monitoring_app.png)
+
+## Main Components
+
+### Controller
+
+The Controller is the central component of the system.
+
+It currently:
+
+- accepts TCP router connections,
+- registers routers,
+- receives local topology updates,
+- builds the operational graph,
+- computes routes with Dijkstra,
+- generates forwarding rules,
+- distributes rules back to routers,
+- persists global and reported state in MySQL,
+- exposes REST endpoints through FastAPI,
+- exposes a dashboard web UI through Flask,
+- monitors router liveness through heartbeat timeout.
+
+### Routers
+
+Each router instance:
+
+- loads a local JSON config,
+- connects to the Controller through TCP,
+- sends `REGISTER_ROUTER` and `TOPOLOGY_UPDATE`,
+- receives `ROUTE_RULES`,
+- installs rules in memory only,
+- forwards UDP packets to neighbors,
+- replies with `ROUTE_RULES_ACK`,
+- sends `HEARTBEAT` and `STATUS_REPORT`.
+
+Routers do not use MySQL in the current repository.
+
+### Monitoring
+
+`monitoring_app` is a console client that polls the Controller REST API and prints:
+
+- routers,
+- topology,
+- routes,
+- metrics,
+- events,
+- alerts.
+
+### Database
+
+There is a single MySQL database:
+
+- `crms_controller`
+
+It stores controller-side topology, routes, forwarding rules, router status, events, alerts, controller sessions, metrics, and snapshots reported from routers.
+
+### Dashboard and API
+
+The Controller exposes:
+
+- a FastAPI REST API on the configured REST port,
+- a Flask dashboard web application on the configured web port.
+
+The dashboard includes pages for:
+
+- summary dashboard,
+- routers,
+- topology,
+- routes,
+- forwarding rules,
+- events,
+- metrics.
+
+## Technologies Used
+
+- Python 3.10+
+- FastAPI
+- Flask
+- Uvicorn
+- MySQL
+- `mysql-connector-python`
+- `requests`
+- TCP sockets
+- UDP sockets
+- optional TLS support in control-plane socket helpers
+- HTML, CSS, JavaScript for the dashboard
+- `vis-network` and `Chart.js` loaded from CDN in the web UI
+
+## Installation Requirements
+
+- Python 3.10 or newer
+- MySQL server
+- ability to create the `crms_controller` database
+
+Install dependencies:
+
+```powershell
+python -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements.txt
+```
+
+## Database Setup
+
+Create the controller database only:
+
+```sql
+SOURCE sql/create_controller_db.sql;
+```
+
+The current code expects the credentials defined in [controller_app/config.json](/e:/Infoteleco/CRMS/CRMS/controller_app/config.json).
+
+## Configuration Files
+
+Runtime configuration is stored in JSON files:
 
 - [controller_app/config.json](/e:/Infoteleco/CRMS/CRMS/controller_app/config.json)
 - [router_app/configs/R1.json](/e:/Infoteleco/CRMS/CRMS/router_app/configs/R1.json)
@@ -36,148 +178,26 @@ Cada app tiene su propio archivo:
 - [monitoring_app/config.json](/e:/Infoteleco/CRMS/CRMS/monitoring_app/config.json)
 - [traffic_client_app/config.json](/e:/Infoteleco/CRMS/CRMS/traffic_client_app/config.json)
 
-No se hardcodean IPs, puertos, IDs, vecinos, costos, credenciales MySQL ni endpoints REST en el flujo operativo.
+Because these are JSON files, inline comments are not used inside them.
 
-## Topologia
+## Recommended Startup Order
 
-La topologia implementada es `MESH` con 5 routers:
+1. Start MySQL and create `crms_controller`.
+2. Start the Controller.
+3. Start router instances.
+4. Open the dashboard web UI.
+5. Optionally start Monitoring.
+6. Optionally send test traffic with Traffic Client.
 
-- `R1`
-- `R2`
-- `R3`
-- `R4`
-- `R5`
+## How to Run the Project
 
-El Controller tiene la configuracion global de la topologia y cada Router tiene su configuracion local con:
-
-- `id`
-- `management_ip`
-- `controller_host`
-- `controller_tcp_port`
-- `udp_host`
-- `udp_port`
-- `interfaces`
-- `neighbors`
-- `cost`
-
-## Base de Datos
-
-La unica base de datos del sistema es la del Controller.
-
-Script:
-
-- [sql/create_controller_db.sql](/e:/Infoteleco/CRMS/CRMS/sql/create_controller_db.sql)
-
-Tablas incluidas:
-
-- `routers`
-- `router_interfaces`
-- `neighbors`
-- `links`
-- `routes`
-- `forwarding_rules`
-- `router_status`
-- `events`
-- `alerts`
-- `policies`
-- `topology_snapshots`
-- `controller_sessions`
-- `local_metrics`
-- `packet_log`
-- `routing_table`
-- `forwarding_table`
-- `received_rules`
-- `status_log`
-
-Las tablas de estado local llevan `router_id` y se llenan desde el Controller cuando recibe `ROUTE_RULES_ACK`, `HEARTBEAT` y `STATUS_REPORT`.
-
-Advertencia MySQL/XAMPP:
-
-- Si usas XAMPP, revisa el password real de MySQL antes de ejecutar el proyecto.
-- Ajusta `controller_app/config.json` con las credenciales correctas de `crms_controller`.
-
-## Router App Sin DB
-
-Cada Router mantiene su estado en memoria:
-
-- `self.routing_table = []`
-- `self.forwarding_table = []`
-- `self.received_rules = []`
-- `self.packet_log = []`
-- `self.local_metrics = {}`
-
-Cuando recibe `ROUTE_RULES`:
-
-1. Guarda reglas en memoria
-2. Construye `routing_table` en memoria
-3. Construye `forwarding_table` en memoria
-4. Responde `ROUTE_RULES_ACK`
-
-El Controller centraliza la persistencia de ese estado.
-
-## Protocolo JSON
-
-El formato se mantiene en [shared/json_protocol.py](/e:/Infoteleco/CRMS/CRMS/shared/json_protocol.py):
-
-```json
-{
-  "type": "MESSAGE_TYPE",
-  "source": "entity_id",
-  "destination": "entity_id",
-  "timestamp": "...",
-  "payload": {}
-}
-```
-
-Mensajes implementados:
-
-- TCP control plane: `REGISTER_ROUTER`, `TOPOLOGY_UPDATE`, `REGISTER_ACK`, `ROUTE_RULES`, `ROUTE_RULES_ACK`, `HEARTBEAT`, `STATUS_REPORT`, `LINK_COST_UPDATE`, `ERROR`
-- UDP data plane: `DATA_PACKET`, `FORWARD_PACKET`, `PACKET_DELIVERED`
-
-Separacion de protocolos:
-
-- `TCP + JSON` para control plane entre Controller y Routers
-- `UDP + JSON` para data plane entre Routers y Traffic Client
-- `HTTP/REST + JSON` para Monitoring App
-- `HTTP/REST + HTML/CSS/JS (Flask)` para la web del Controller
-- `MySQL` solo en `controller_app`
-
-## Instalacion
-
-```powershell
-python -m venv .venv
-.venv\Scripts\activate
-pip install -r requirements.txt
-```
-
-## Inicializacion de MySQL
-
-Crear solo la base del Controller:
-
-```sql
-SOURCE sql/create_controller_db.sql;
-```
-
-## Ejecucion
-
-Controller:
+### 1. Start Controller
 
 ```powershell
 python -m controller_app.main --config controller_app/config.json
 ```
 
-Dashboard web del Controller:
-
-- URL base: `http://127.0.0.1:8080/`
-- Dashboard: `http://127.0.0.1:8080/web/dashboard`
-- Routers: `http://127.0.0.1:8080/web/routers`
-- Topology: `http://127.0.0.1:8080/web/topology`
-- Routes: `http://127.0.0.1:8080/web/routes`
-- Forwarding: `http://127.0.0.1:8080/web/forwarding`
-- Events: `http://127.0.0.1:8080/web/events`
-- Metrics: `http://127.0.0.1:8080/web/metrics`
-
-Routers:
+### 2. Start Routers
 
 ```powershell
 python -m router_app.main --config router_app/configs/R1.json
@@ -187,93 +207,107 @@ python -m router_app.main --config router_app/configs/R4.json
 python -m router_app.main --config router_app/configs/R5.json
 ```
 
-Monitoring:
+### 3. Start Monitoring
 
 ```powershell
 python -m monitoring_app.main --config monitoring_app/config.json
 ```
 
-Traffic Client:
+### 4. Send Test Traffic
 
 ```powershell
 python -m traffic_client_app.main --config traffic_client_app/config.json
 ```
 
-Actualizar costo de enlace desde Controller:
+## Ports Used
 
-- REST:
+Current default ports from the repository configuration:
 
-```http
-POST /links/update-cost
-Content-Type: application/json
+- Controller TCP control plane: `5500`
+- Controller REST API: `8000`
+- Controller web dashboard: `8080`
+- Router R1 UDP: `6001`
+- Router R2 UDP: `6002`
+- Router R3 UDP: `6003`
+- Router R4 UDP: `6004`
+- Router R5 UDP: `6005`
 
-{
-  "source_router": "R1",
-  "target_router": "R2",
-  "new_cost": 7
-}
-```
+Monitoring and Traffic Client do not expose listening servers in the current implementation.
 
-- CLI del Controller:
+## REST and Web Access
 
-```text
-link-cost R1 R2 7
-```
+### REST API
 
-## Dashboard Web
+Main controller endpoints currently available:
 
-La interfaz web del Controller actua como `VIEW` y no contiene logica de negocio ni SQL.
+- `GET /routers`
+- `GET /topology`
+- `GET /routes`
+- `GET /forwarding-rules`
+- `GET /metrics`
+- `GET /events`
+- `GET /alerts`
+- `GET /api/summary`
+- `POST /links/update-cost`
+- `POST /api/links/update-cost`
 
-- [controller_app/web/web_controller.py](/e:/Infoteleco/CRMS/CRMS/controller_app/web/web_controller.py) renderiza HTML y expone `/api/*`
-- los `Services` siguen concentrando la logica
-- los `DAO` siguen siendo el unico acceso a `crms_controller`
+### Dashboard
 
-Que muestra cada seccion:
+Web pages currently available:
 
-- `Dashboard`: resumen global, estado del sistema, eventos recientes y metricas recientes
-- `Routers`: inventario y estado operativo de routers
-- `Topology`: links, costos y vista mesh
-- `Routes`: rutas calculadas por Dijkstra
-- `Forwarding`: reglas distribuidas por router
-- `Events`: eventos y alertas
-- `Metrics`: metricas mas recientes por router
+- `http://127.0.0.1:8080/web/dashboard`
+- `http://127.0.0.1:8080/web/routers`
+- `http://127.0.0.1:8080/web/topology`
+- `http://127.0.0.1:8080/web/routes`
+- `http://127.0.0.1:8080/web/forwarding`
+- `http://127.0.0.1:8080/web/events`
+- `http://127.0.0.1:8080/web/metrics`
 
-Como probar con 5 routers:
+## Basic Example of How the System Works
 
-1. Crear solo `crms_controller` con `sql/create_controller_db.sql`
-2. Iniciar `controller_app`
-3. Iniciar `R1`, `R2`, `R3`, `R4` y `R5`
-4. Abrir `http://127.0.0.1:8080/web/dashboard`
-5. Ejecutar `traffic_client_app`
-6. Verificar routers, topologia, rutas, forwarding y metricas en la web
+1. `R1` starts and opens a TCP connection to the Controller.
+2. The router sends `REGISTER_ROUTER`.
+3. The Controller returns `REGISTER_ACK`.
+4. The router sends `TOPOLOGY_UPDATE` with its interfaces and neighbors.
+5. When all routers are online, the Controller rebuilds links and computes routes with Dijkstra.
+6. The Controller generates `forwarding_rules`.
+7. The Controller sends `ROUTE_RULES` to each active router.
+8. The router validates the rules against its local interfaces, stores them in memory, and responds with `ROUTE_RULES_ACK`.
+9. The router starts forwarding UDP packets according to its in-memory forwarding table.
+10. The router keeps sending `HEARTBEAT` and `STATUS_REPORT`.
+11. The dashboard and monitoring client read the resulting state from the Controller.
 
-Como verificar registros:
+## Current State of the Project
 
-- routers registrados: `Routers`
-- enlaces y costos: `Topology`
-- rutas Dijkstra: `Routes`
-- reglas distribuidas: `Forwarding`
-- heartbeat y metricas: `Metrics`
-- eventos y alertas: `Events`
+The repository currently contains:
 
-## Flujo
+- a working controller-side persistence model in MySQL,
+- TCP registration and rule distribution,
+- UDP packet forwarding between routers,
+- centralized Dijkstra computation,
+- link-cost update support,
+- heartbeat-based liveness handling,
+- REST API,
+- a dashboard web UI with topology visualization and packet animation,
+- a console monitoring client,
+- a simple traffic generation client.
 
-1. El Controller inicia TCP y REST.
-2. Cada Router se registra automaticamente con interfaces y vecinos.
-3. El Controller construye la topologia global.
-4. El Controller ejecuta Dijkstra.
-5. El Controller genera `routes` y `forwarding_rules`.
-6. El Controller distribuye reglas a cada Router por TCP.
-7. Cada Router instala reglas en memoria.
-8. Los Routers hacen forwarding real por UDP.
-9. Los Routers reportan estado y logs al Controller.
-10. Monitoring consulta solo al Controller.
+## Known Limitations
 
-## Validacion esperada
+The following limitations are visible in the current codebase:
 
-- 5 routers en mesh
-- Dijkstra centralizado en el Controller
-- Routers sin MySQL
-- Persistencia total en `controller_db`
-- Forwarding UDP real
-- Configuracion separada por app
+- Router metrics are simulated in code and are not based on real system telemetry.
+- Session tokens are lightweight identifiers, not a full authentication model.
+- TLS exists as optional socket support but is disabled in the default configs.
+- Topology and router state are rebuilt and replaced frequently instead of updated incrementally.
+- The Controller opens short-lived MySQL connections per DAO operation and does not implement pooling.
+- The current implementation assumes a single Controller.
+- The router topology is configuration-driven and there is no automatic discovery beyond the provided neighbor definitions.
+- The Monitoring app is console-only in the current repository.
+- There is no automated test suite included in the repository at this time.
+
+## Additional Documentation
+
+- [ARCHITECTURE.md](/e:/Infoteleco/CRMS/CRMS/ARCHITECTURE.md)
+- [TECHNICAL_DOCUMENTATION.md](/e:/Infoteleco/CRMS/CRMS/TECHNICAL_DOCUMENTATION.md)
+- [SCALABILITY.md](/e:/Infoteleco/CRMS/CRMS/SCALABILITY.md)

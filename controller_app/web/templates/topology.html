@@ -4,15 +4,76 @@
 <script src="https://unpkg.com/vis-network/standalone/umd/vis-network.min.js"></script>
 {% endblock %}
 
+{% block topbar_actions %}
+<button class="btn btn-outline-light btn-sm" id="toggle-packet-animation" type="button">Pause Packets</button>
+<button class="btn btn-outline-warning btn-sm" id="toggle-topology-replay" type="button">Play Replay</button>
+{% endblock %}
+
 {% block content %}
 <div class="row g-4">
     <div class="col-12 col-xl-8">
         <div class="panel-card h-100">
             <div class="panel-header">
                 <h2>Topology Graph</h2>
+                <div class="graph-toolbar">
+                    <span class="graph-pill graph-pill-success"><span class="pill-dot"></span>Active</span>
+                    <span class="graph-pill graph-pill-danger"><span class="pill-dot"></span>Down</span>
+                    <span class="graph-pill graph-pill-warning"><span class="pill-dot"></span>High Cost</span>
+                    <span class="graph-pill graph-pill-accent"><span class="pill-dot"></span>Normal</span>
+                    <span class="graph-pill graph-pill-delivered"><span class="pill-dot"></span>Delivered</span>
+                    <span class="graph-pill graph-pill-error"><span class="pill-dot"></span>Error</span>
+                </div>
             </div>
             <div id="topology-graph" class="topology-graph"></div>
             <script id="topology-graph-data" type="application/json">{{ topology|tojson }}</script>
+        </div>
+    </div>
+    <div class="col-12 col-xl-4">
+        <div class="panel-card h-100">
+            <div class="panel-header">
+                <h2>Operational Signals</h2>
+            </div>
+            <div class="topology-kpi-grid">
+                <div class="mini-stat">
+                    <span>Routers Visible</span>
+                    <strong id="topology-router-count">{{ topology.routers|length }}</strong>
+                </div>
+                <div class="mini-stat">
+                    <span>Links Active</span>
+                    <strong id="topology-link-count">{{ topology.links|selectattr("status", "equalto", "up")|list|length }}</strong>
+                </div>
+                <div class="mini-stat">
+                    <span>Packets In Transit</span>
+                    <strong id="topology-packet-count">0</strong>
+                </div>
+                <div class="mini-stat">
+                    <span>Replay Snapshots</span>
+                    <strong id="topology-snapshot-count">{{ topology.snapshots|length }}</strong>
+                </div>
+                <div class="mini-stat">
+                    <span>Estimated Throughput</span>
+                    <strong id="topology-throughput-rate">0 pps</strong>
+                </div>
+            </div>
+            <div class="topology-replay-panel">
+                <div class="panel-header panel-header-tight">
+                    <h2>Replay Timeline</h2>
+                    <span id="replay-state-label" class="small text-secondary">Idle</span>
+                </div>
+                <div id="topology-replay-list" class="replay-list">
+                    {% if topology.snapshots %}
+                        {% for snapshot in topology.snapshots[:8] %}
+                        <div class="replay-item">
+                            <strong>{{ snapshot.name }}</strong>
+                            <p>{{ snapshot.description }}</p>
+                            <time>{{ snapshot.created_at }}</time>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                    <div class="empty-state">Snapshots will appear here during live updates.</div>
+                    {% endif %}
+                </div>
+            </div>
         </div>
     </div>
     <div class="col-12 col-xl-4">
@@ -36,6 +97,34 @@
                 <button class="btn btn-info" type="submit">Apply and Recalculate</button>
                 <div id="link-cost-feedback" class="small text-secondary"></div>
             </form>
+        </div>
+    </div>
+    <div class="col-12 col-xl-8">
+        <div class="panel-card">
+            <div class="panel-header">
+                <h2>Flow Activity</h2>
+                <span class="small text-secondary">Packets are animated from current routes and forwarding rules</span>
+            </div>
+            <div class="table-responsive flow-feed">
+                <table class="table crms-table mb-0 flow-feed-table">
+                    <thead>
+                        <tr>
+                            <th>Source</th>
+                            <th>Destination</th>
+                            <th>Path</th>
+                            <th>Next Hops</th>
+                            <th>Packet State</th>
+                        </tr>
+                    </thead>
+                    <tbody id="topology-flow-feed">
+                        <tr>
+                            <td colspan="5">
+                                <div class="empty-state">Waiting for routes and forwarding rules to build packet animations.</div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
         </div>
     </div>
     <div class="col-12">
@@ -77,4 +166,3 @@
     </div>
 </div>
 {% endblock %}
-

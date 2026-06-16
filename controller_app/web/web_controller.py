@@ -5,6 +5,8 @@ from typing import Any, Callable
 
 from flask import Flask, jsonify, redirect, render_template, request, url_for
 
+from shared.serialization import normalize_for_json
+
 
 class ControllerWebViewController:
     def __init__(self, dashboard_service, link_management_service, web_config: dict[str, Any]) -> None:
@@ -41,6 +43,8 @@ class ControllerWebViewController:
 
 
 def create_web_app(dashboard_service, link_management_service, web_config: dict[str, Any]) -> Flask:
+    # The Flask app is the presentation layer only; it reads from services and
+    # never reaches directly into the database.
     base_dir = Path(__file__).resolve().parent
     app = Flask(
         __name__,
@@ -51,7 +55,44 @@ def create_web_app(dashboard_service, link_management_service, web_config: dict[
 
     @app.context_processor
     def inject_globals() -> dict[str, Any]:
-        return {"auto_refresh_seconds": web_config["auto_refresh_seconds"]}
+        # UI refresh and animation settings come from JSON config so the demo
+        # can be tuned without editing frontend code.
+        animation_defaults = {
+            "packet_duration_multiplier": 0.9,
+            "delivered_duration_multiplier": 0.18,
+            "flow_tick_multiplier": 0.45,
+            "replay_frame_multiplier": 0.6,
+            "min_packet_duration_ms": 1400,
+            "min_delivered_duration_ms": 280,
+            "min_flow_tick_ms": 900,
+            "min_replay_frame_ms": 1200,
+            "min_throughput_window_ms": 600,
+        }
+        theme_defaults = {
+            "bg": "#0b1220",
+            "bg_soft": "#121c31",
+            "panel": "rgba(18, 28, 49, 0.88)",
+            "panel_border": "rgba(120, 160, 220, 0.16)",
+            "text": "#edf4ff",
+            "text_soft": "#9fb3d9",
+            "accent": "#36c1ff",
+            "accent_strong": "#1d8fff",
+            "success": "#29c26a",
+            "warning": "#ffb648",
+            "danger": "#ff5e73",
+            "timeline_glow": "rgba(54, 193, 255, 0.25)",
+            "packet_normal": "#36c1ff",
+            "packet_delivered": "#29c26a",
+            "packet_error": "#ff5e73",
+            "link_active": "#29c26a",
+            "link_down": "#ff5e73",
+            "link_high_cost": "#ffb648",
+        }
+        return {
+            "auto_refresh_seconds": web_config["auto_refresh_seconds"],
+            "animation_config": {**animation_defaults, **web_config.get("animation", {})},
+            "theme_config": {**theme_defaults, **web_config.get("theme", {})},
+        }
 
     def load_data(loader: Callable[[], Any], fallback: Any) -> tuple[Any, str | None]:
         try:
@@ -65,10 +106,13 @@ def create_web_app(dashboard_service, link_management_service, web_config: dict[
         active_page: str,
         context_builder: Callable[[], dict[str, Any]],
         fallback_context: dict[str, Any] | None = None,
-    ):
+        ):
+        # Template rendering is guarded so the dashboard can show partial data
+        # instead of crashing if one service call fails.
         context, error_message = load_data(context_builder, fallback_context or {})
         if not isinstance(context, dict):
             context = {"data": context}
+        context = normalize_for_json(context)
         context.update(
             {
                 "page_title": title,
@@ -80,7 +124,7 @@ def create_web_app(dashboard_service, link_management_service, web_config: dict[
 
     def jsonify_loader(loader: Callable[[], Any], status_code: int = 200):
         try:
-            return jsonify(loader()), status_code
+            return jsonify(normalize_for_json(loader())), status_code
         except Exception as error:
             return jsonify({"error": str(error)}), 500
 
@@ -208,6 +252,6 @@ def create_web_app(dashboard_service, link_management_service, web_config: dict[
             )
         except Exception as error:
             return jsonify({"error": str(error)}), 500
-        return jsonify(result), 200
+        return jsonify(normalize_for_json(result)), 200
 
     return app

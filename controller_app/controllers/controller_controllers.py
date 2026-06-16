@@ -32,6 +32,8 @@ class AuthController:
         self.controller_id = controller_id
 
     def build_register_ack(self, router_id: str) -> dict[str, Any]:
+        # REGISTER_ACK is the first message that turns a raw TCP connection into
+        # a tracked controller session for a router.
         return build_message(
             "REGISTER_ACK",
             self.controller_id,
@@ -55,6 +57,8 @@ class TopologyController:
         return self.topology_service.register_router_identity(payload)
 
     def register_router_topology(self, payload: dict[str, Any], recompute: bool = True) -> dict[str, Any]:
+        # Recompute is enabled for normal operation so every topology refresh
+        # can immediately affect routes and forwarding rules.
         result = self.topology_service.register_router_topology(payload)
         if recompute:
             self.maintenance_service.recompute_and_distribute()
@@ -212,6 +216,8 @@ class ControllerCLI:
         return self.topology_controller.update_link_cost(source_router, target_router, new_cost)
 
     def run_command(self, command_line: str) -> str:
+        # The CLI is intentionally minimal: it is used mostly for demos and
+        # manual link-cost changes during presentations.
         command_parts = command_line.strip().split()
         if not command_parts:
             return "Empty command."
